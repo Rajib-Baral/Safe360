@@ -1,0 +1,460 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Safe360</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap');
+  *{margin:0;padding:0;box-sizing:border-box}
+  body{margin:0;font-family:'Inter',-apple-system,BlinkMacSystemFont,'Segoe UI',Arial,Helvetica,sans-serif;
+       background:linear-gradient(135deg,#0c0c0c 0%,#1a1a2e 50%,#16213e 100%);color:#e6e6e6;overflow:hidden;height:100vh}
+  .screen{position:absolute;top:0;left:0;width:100%;height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;
+          background:radial-gradient(ellipse at center,rgba(20,30,48,.9) 0%,rgba(10,15,25,.95) 100%);backdrop-filter:blur(10px)}
+  h2{margin-bottom:24px;font-weight:600;font-size:2.2rem;
+     background:linear-gradient(135deg,#00d4ff 0%,#0099cc 100%);-webkit-background-clip:text;-webkit-text-fill-color:transparent}
+  .input-group{position:relative;margin-bottom:24px;width:100%;max-width:320px}
+  input{width:100%;padding:16px 20px;font-size:16px;border:1px solid rgba(255,255,255,.1);border-radius:12px;
+        background:rgba(255,255,255,.05);color:#fff;backdrop-filter:blur(10px);transition:all .3s ease}
+  input:focus{outline:none;border-color:#00d4ff;background:rgba(255,255,255,.08);box-shadow:0 0 0 3px rgba(0,212,255,.2)}
+  button{padding:16px 32px;font-size:16px;border:none;border-radius:12px;background:linear-gradient(135deg,#00d4ff 0%,#0099cc 100%);margin-right: 15px; margin-top: 15px;
+         color:#fff;font-weight:600;cursor:pointer;transition:all .3s ease;box-shadow:0 4px 20px rgba(0,212,255,.3)}
+  button:hover{transform:translateY(-2px);box-shadow:0 6px 25px rgba(0,212,255,.4)}
+  #game{display:none}
+  #ui{position:absolute;top:20px;left:20px;background:rgba(0,0,0,.7);backdrop-filter:blur(10px);padding:16px 20px;border-radius:12px;font-size:15px;display:flex;gap:20px;border:1px solid rgba(255,255,255,.1);box-shadow:0 8px 32px rgba(0,0,0,.3)}
+  #board{position:absolute;top:20px;right:20px;background:rgba(0,0,0,.7);backdrop-filter:blur(10px);padding:16px 20px;border-radius:12px;font-size:15px;text-align:right;border:1px solid rgba(255,255,255,.1);box-shadow:0 8px 32px rgba(0,0,0,.3)}
+  #cross{display:none;position:absolute;top:50%;left:50%;width:8px;height:8px;background:#00d4ff;transform:translate(-50%,-50%);border-radius:50%;box-shadow:0 0 10px rgba(0,212,255,.8)}
+  #escHint{position:absolute;bottom:20px;left:50%;transform:translateX(-50%);background:rgba(0,0,0,.7);backdrop-filter:blur(10px);padding:8px 16px;border-radius:8px;font-size:13px;display:none;border:1px solid rgba(255,255,255,.1)}
+  #quitBtn{position:absolute;bottom:20px;right:20px;background:linear-gradient(135deg,#ff416c 0%,#ff4b2b 100%);color:#fff;font-size:13px;padding:10px 18px;border-radius:8px;border:none;box-shadow:0 4px 20px rgba(255,65,108,.3)}
+  #proceedBtn{position:absolute;bottom:70px;left:50%;transform:translateX(-50%);background:linear-gradient(135deg,#00ff88 0%,#00cc6a 100%);color:#000;font-size:14px;padding:10px 20px;border-radius:8px;display:none;border:none;box-shadow:0 4px 20px rgba(0,255,136,.3)}
+  #hazLabel{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);background:rgba(0,0,0,.9);color:#00ff88;padding:16px 32px;border-radius:12px;font-size:20px;display:none;pointer-events:none;border:1px solid rgba(0,255,136,.3);box-shadow:0 0 20px rgba(0,255,136,.4);font-weight:500}
+  #disclaimer{position:absolute;top:80px;left:50%;transform:translateX(-50%);background:rgba(0,0,0,.7);backdrop-filter:blur(10px);color:#ccc;padding:10px 20px;border-radius:8px;font-size:13px;text-align:center;pointer-events:none;display:none;border:1px solid rgba(255,255,255,.1);max-width:80%}
+  #returnBtn{position:absolute;bottom:20px;left:20px;background:linear-gradient(135deg,#00d4ff 0%,#0099cc 100%);color:#000;font-size:13px;padding:10px 18px;border-radius:8px;display:none;border:none;box-shadow:0 4px 20px rgba(0,212,255,.3)}
+  #logoutBtn{position:absolute;top:20px;right:20px;background:rgba(100,100,100,.7);color:#fff;font-size:13px;padding:10px 18px;border-radius:8px;border:none;backdrop-filter:blur(10px);transition:all .3s ease}
+  #logoutBtn:hover{background:rgba(120,120,120,.8)}
+</style>
+</head>
+<body>
+
+<div id="login" class="screen">
+  <h2>Safe360</h2>
+  <div class="input-group"><input id="user" placeholder="Username" autocomplete="off"></div>
+  <div class="input-group"><input id="pass" type="password" placeholder="Password" autocomplete="off"></div>
+  <button onclick="login()">Sign In</button>
+</div>
+
+<div id="dash" class="screen" style="display:none">
+  <h2>Dashboard</h2>
+  <p style="margin-bottom:24px;color:#aaa">Welcome, <span id="uname"></span>!</p>
+  <div id="lastScore" style="margin-bottom:16px;padding:12px;background:rgba(0,212,255,.1);border-radius:8px;border:1px solid rgba(0,212,255,.3);display:none">
+    <strong>Last Session Score:</strong> <span id="scoreDisplay"></span>
+  </div>
+  <button onclick="startScenario()">Start Scenario</button>
+  <button onclick="start360()">View Real Warehouse</button>
+  <button id="logoutBtn" onclick="logout()">Logout</button>
+</div>
+
+<div id="game">
+  <div id="ui"><span>Attempts: <b id="a">10</b></span><span>Found: <b id="c">0</b>/5</span></div>
+  <div id="board"><div>Scenario Score</div><div id="sc">0</div></div>
+  <div id="cross"></div>
+  <div id="escHint">Press ESC to release pointer</div>
+  <button id="quitBtn" onclick="quitToQuiz()">Quit to Quiz</button>
+  <button id="proceedBtn" onclick="gotoQuiz()">Proceed to Quiz</button>
+  <button id="returnBtn" onclick="returnToGame()">Return to Game</button>
+  <div id="hazLabel"></div>
+  <div id="disclaimer">This scenario does not represent a real warehouse; it is designed to highlight warehouse safety issues.</div>
+</div>
+
+<div id="wh360" class="screen" style="display:none">
+  <h2>360° Warehouse</h2>
+  <p>Drag to look around</p>
+  <canvas id="panorama" style="width:90%;height:60vh;border-radius:8px"></canvas>
+  <br><button onclick="backToDash()">Back</button>
+</div>
+
+<div id="quiz" class="screen" style="display:none">
+  <h2>Quick Quiz</h2>
+  <div id="qbox"></div>
+</div>
+
+<div id="result" class="screen" style="display:none">
+  <h2>Training Complete</h2>
+  <h3 id="status"></h3>
+  <button onclick="backToDashFromResult()">Back to Dashboard</button>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"></script>
+<script>
+let camera,scene,renderer,hazards=[],found=0,attempts=10,quizScore=0,qIdx=0,sceneScore=0;
+let lastSessionScore=null;
+const quiz=[
+{q:"What should you do if you see a chemical spill?",a:["Clean it yourself  ","Report and block area  ","Ignore it  "],ok:1},
+{q:"Which colour is commonly used for emergency exit signage?",a:["Red  ","Green  ","Blue  "],ok:1},
+{q:"A forklift is approaching your aisle. You should:",a:["Continue walking  ","Make eye contact & wait  ","Run  "],ok:1},
+{q:"Blocked emergency exits are:",a:["Acceptable during work  ","A serious hazard  ","Only a problem at night  "],ok:1},
+{q:"Unstable stacked pallets can be secured by:",a:["Leaving them  ","Using proper stacking & strapping  ","Pushing them harder  "],ok:1}
+];
+function gid(id){return document.getElementById(id)}
+function show(id){gid(id).style.display='flex'}
+function hide(id){gid(id).style.display='none'}
+function login(){
+  const u=gid('user').value,p=gid('pass').value;
+  if(u&&p){
+    hide('login');
+    gid('uname').textContent=u;
+    show('dash');
+    // show score only after dashboard is visible
+    if(lastSessionScore!==null){
+      gid('lastScore').style.display='block';
+      gid('scoreDisplay').textContent=lastSessionScore+'%';
+    }
+  }
+}
+function logout(){
+  show('login');hide('dash');
+  gid('user').value='';gid('pass').value=''
+}
+function startScenario(){
+  resetGameState();
+
+  if(renderer){
+    renderer.domElement.remove(); // 🔴 THIS IS CRITICAL
+    renderer.dispose();
+    renderer = null;
+  }
+
+  hide('dash');
+  initScene();
+  show('game');
+
+  // pointer lock MUST come from a click
+  setTimeout(() => {
+    lockPointer();
+  }, 0);
+
+  show('cross');
+  gid('escHint').style.display='block';
+  gid('disclaimer').style.display='block';
+}
+function start360(){
+  hide('dash');show('wh360');loadPanorama()
+}
+function backToDash(){
+  hide('wh360');if(panoramaRenderer){panoramaRenderer.dispose();panoramaRenderer=null}
+  show('dash');
+  if(lastSessionScore!==null){
+    gid('lastScore').style.display='block';
+    gid('scoreDisplay').textContent=lastSessionScore+'%';
+  }
+}
+function backToDashFromResult(){
+  hide('result');show('dash');
+  if(lastSessionScore!==null){
+    gid('lastScore').style.display='block';
+    gid('scoreDisplay').textContent=lastSessionScore+'%';
+  }
+}
+function resetGameState(){
+  scenarioComplete = false; // 🔓 enable interaction again
+  found = 0;
+  attempts = 10;
+  quizScore = 0;
+  qIdx = 0;
+  sceneScore = 0;
+  hazards = [];               
+  obstacles = [];
+  if(hazards.length){
+    hazards.forEach(h=>{
+      h.userData.found=false;
+      h.material.emissive.set(0xff0000);
+    });
+  }
+  gid('c').textContent='0';gid('a').textContent='10';gid('sc').textContent='0';
+  gid('proceedBtn').style.display='none';
+}
+function lockPointer(){
+  document.body.requestPointerLock=document.body.requestPointerLock||document.body.mozRequestPointerLock||document.body.webkitRequestPointerLock;
+  document.body.requestPointerLock()
+}
+function quitToQuiz(){
+  document.exitPointerLock();
+  gotoQuiz()
+}
+function returnToGame(){
+    if(scenarioComplete) return; // 🚫 don’t re-enter FPS mode
+    gid('returnBtn').style.display='none';
+    gid('disclaimer').style.display='block';
+    lockPointer();
+}
+
+/* pointer-lock */
+document.addEventListener('pointerlockchange',()=>{
+  if(document.pointerLockElement===null){
+    document.body.style.cursor='auto';
+    gid('cross').style.display='none';
+    gid('escHint').style.display='none';
+    gid('returnBtn').style.display='block'
+  }else{
+    document.body.style.cursor='none';
+    gid('cross').style.display='block';
+    gid('escHint').style.display='block';
+    gid('returnBtn').style.display='none'
+  }
+});
+document.addEventListener('keydown',e=>{
+  if(e.code==='Escape')document.exitPointerLock()
+});
+
+/* ---------- 3D scene ---------- */
+let obstacles=[];
+addEventListener('click',trySelect);
+addEventListener('resize',()=>{
+    camera.aspect=innerWidth/innerHeight;
+    camera.updateProjectionMatrix();
+    renderer.setSize(innerWidth,innerHeight);
+});
+    let animating = false;
+function initScene(){
+    scene=new THREE.Scene();
+    scene.background=new THREE.Color(0x111111);
+    scene.fog=new THREE.Fog(0x111111,0,40);
+    camera=new THREE.PerspectiveCamera(70,innerWidth/innerHeight,0.1,100);
+    camera.position.set(0,1.6,0);
+    renderer=new THREE.WebGLRenderer({antialias:true});
+    renderer.setSize(innerWidth,innerHeight);
+    renderer.shadowMap.enabled=true;
+    gid('game').appendChild(renderer.domElement);
+
+    const amb=new THREE.AmbientLight(0xffffff,0.5);
+    scene.add(amb);
+    const dir=new THREE.DirectionalLight(0xffffff,0.8);
+    dir.position.set(5,10,7.5);dir.castShadow=true;
+    scene.add(dir);
+
+    const floor=new THREE.Mesh(new THREE.BoxGeometry(20,0.1,20),new THREE.MeshStandardMaterial({color:0x333333}));
+    floor.position.y=-0.05;floor.receiveShadow=true;scene.add(floor);
+
+    /* walls */
+    const wallMat=new THREE.MeshStandardMaterial({color:0x222222});
+    function wall(g,x,y,z){const m=new THREE.Mesh(g,wallMat);m.position.set(x,y,z);m.castShadow=true;scene.add(m);obstacles.push(m);}
+    wall(new THREE.BoxGeometry(0.2,4,20),-10,2,0);
+    wall(new THREE.BoxGeometry(0.2,4,20),10,2,0);
+    wall(new THREE.BoxGeometry(20,4,0.2),0,2,-10);
+    wall(new THREE.BoxGeometry(20,4,0.2),0,2,10);
+
+    /* racking (solid) */
+    const rackMat=new THREE.MeshStandardMaterial({color:0x884444});
+    function rack(x,z){
+    const g=new THREE.BoxGeometry(0.1,4,3);
+    const m=new THREE.Mesh(g,rackMat);m.position.set(x,2,z);m.castShadow=true;scene.add(m);obstacles.push(m);
+    const m2=m.clone();m2.position.x+=2.9;scene.add(m2);obstacles.push(m2);
+    for(let i=0;i<3;i++){
+        const shelf=new THREE.Mesh(new THREE.BoxGeometry(3,0.1,3),rackMat);
+        shelf.position.set(x+1.45,0.5+i*1.2,z);shelf.receiveShadow=true;scene.add(shelf);obstacles.push(shelf);
+    }
+    }
+    rack(-5,-5);rack(-5,-1);rack(-5,3);rack(5,-5);rack(5,-1);rack(5,3);
+
+    /* hazards */
+    const hazardMat=new THREE.MeshStandardMaterial({color:0xff0000,emissive:0xff0000,emissiveIntensity:0.6});
+    function addHazard(obj){hazards.push(obj);scene.add(obj);}
+    const spill=new THREE.Mesh(new THREE.CylinderGeometry(1,1,0.05,32),new THREE.MeshStandardMaterial({color:0x00ff00,transparent:true,opacity:0.7}));
+    spill.position.set(-2,0.025,-2);spill.userData={name:"Chemical spill"};addHazard(spill);
+    const exitBlock=new THREE.Mesh(new THREE.BoxGeometry(2,2,0.2),new THREE.MeshStandardMaterial({color:0x666666}));
+    exitBlock.position.set(8,1,9.9);exitBlock.userData={name:"Blocked emergency exit"};addHazard(exitBlock);
+    const guard=new THREE.Mesh(new THREE.BoxGeometry(4,0.1,0.1),hazardMat);
+    guard.position.set(0,1,8);guard.userData={name:"Missing guard-rail"};addHazard(guard);
+    const stack=new THREE.Mesh(new THREE.BoxGeometry(1,2,1),new THREE.MeshStandardMaterial({color:0xffaa00}));
+    stack.position.set(3,1,3);stack.userData={name:"Unstable stack"};addHazard(stack);
+    const fork=new THREE.Mesh(new THREE.BoxGeometry(1.5,1.5,3),new THREE.MeshStandardMaterial({color:0x00aaff}));
+    fork.position.set(-4,0.75,-8);fork.userData={name:"Live forklift path"};addHazard(fork);
+    if(!animating){
+        animate();
+        animating = true;
+    }
+}
+
+/* ---------- interaction ---------- */
+let ScenarioComplete = false;
+function trySelect(){
+  if(scenarioComplete) return;
+  if(!document.pointerLockElement || attempts <= 0) return;
+  const ray=new THREE.Raycaster();
+  ray.setFromCamera(new THREE.Vector2(0,0),camera);
+  const inter=ray.intersectObjects(hazards);
+  if(inter.length){
+    const h=inter[0].object;
+    if(!h.userData.found){
+      h.userData.found=true;
+      h.material.emissive.set(0x00ff00);
+      found++;sceneScore+=20;
+      gid('c').textContent=found;
+      gid('sc').textContent=sceneScore;
+      showHazLabel(h.userData.name);
+      if(found===5){
+        ScenarioComplete = true;     // 🔒 lock interaction
+        showProceed();
+        setTimeout(() => {
+            document.exitPointerLock();
+        }, 400);
+      }
+    }
+  }
+  attempts--;
+  gid('a').textContent=attempts;
+  if(attempts===0){
+    document.exitPointerLock()
+    showProceed();
+  }
+}
+function showHazLabel(text){
+  if (attempts <= 0) return;
+  const lab=gid('hazLabel');
+  lab.textContent=text;
+  lab.style.display='block';
+  setTimeout(()=>lab.style.display='none',2000)
+}
+function showProceed(){
+  gid('proceedBtn').style.display='block';
+}
+function gotoQuiz(){
+  document.exitPointerLock();
+  hide('game');show('quiz');nextQ()
+}
+function nextQ(){
+  if(qIdx>=quiz.length)return showResult();
+  const q=quiz[qIdx];
+  gid('qbox').innerHTML=`
+    <p><b>Q${qIdx+1}:</b> ${q.q}</p>
+    ${q.a.map((opt,i)=>`<button onclick="pick(${i})">${opt}</button>`).join('')}
+  `;
+}
+function pick(i){
+  if(i===quiz[qIdx].ok)quizScore+=10;
+  qIdx++;
+  nextQ();
+}
+function showResult(){
+  hide('quiz');
+  const pct=Math.round(((found/5)*60+(quizScore/50)*40));
+  let status='';
+  if(pct>=80)status='Fully Competent – Clear to work';
+  else if(pct>=60)status='Additional Supervision Required';
+  else status='Further Training Mandatory';
+  gid('status').textContent=`Overall Score: ${pct}% – ${status}`;
+  lastSessionScore=pct;
+  show('result');
+}
+
+/* ---------- movement + solid shelves ---------- */
+const keys={};
+addEventListener('keydown',e=>keys[e.code]=true);
+addEventListener('keyup',e=>keys[e.code]=false);
+function aabbCollides(pos){
+  const playerBox=new THREE.Box3().setFromCenterAndSize(pos,new THREE.Vector3(0.4,1.6,0.4));
+  for(let o of obstacles){
+    const objBox=new THREE.Box3().setFromObject(o);
+    if(playerBox.intersectsBox(objBox))return true;
+  }
+  return false;
+}
+function update(){
+  if(!document.pointerLockElement)return;
+  const fwd=new THREE.Vector3();
+  camera.getWorldDirection(fwd);fwd.y=0;fwd.normalize();
+  const right=new THREE.Vector3().crossVectors(fwd,new THREE.Vector3(0,1,0));
+  const vel=new THREE.Vector3();
+  if(keys['KeyW'])vel.add(fwd);
+  if(keys['KeyS'])vel.sub(fwd);
+  if(keys['KeyD'])vel.add(right);
+  if(keys['KeyA'])vel.sub(right);
+  vel.multiplyScalar(0.05);
+  const newPos=camera.position.clone().add(vel);
+  newPos.x=Math.max(-9.5,Math.min(9.5,newPos.x));
+  newPos.z=Math.max(-9.5,Math.min(9.5,newPos.z));
+  if(!aabbCollides(newPos))camera.position.copy(newPos);
+}
+
+/* ---------- camera look ---------- */
+let mouseDelta={x:0,y:0},timer;
+addEventListener('mousemove',e=>{
+  if(!document.pointerLockElement)return;
+  mouseDelta.x=e.movementX;
+  mouseDelta.y=e.movementY;
+  clearTimeout(timer);
+  timer=setTimeout(()=>mouseDelta={x:0,y:0},50);
+});
+function animate(){
+  requestAnimationFrame(animate);
+  if(renderer){
+    update();
+    const euler=new THREE.Euler(0,0,0,'YXZ');
+    euler.setFromQuaternion(camera.quaternion);
+    euler.y-=mouseDelta.x*0.0009;
+    euler.x-=mouseDelta.y*0.0009;
+    euler.x=Math.max(-Math.PI/2,Math.min(Math.PI/2,euler.x));
+    camera.quaternion.setFromEuler(euler);
+    renderer.render(scene,camera);
+  }
+}
+
+/* ---------- 360 panorama ---------- */
+let dragAxis = null; // 'x' or 'y'
+const AXIS_THRESHOLD = 4; // pixels (tweakable)
+
+let panoramaRenderer,panoramaCamera,panoramaScene;
+function loadPanorama(){
+  const canvas=gid('panorama');
+  panoramaRenderer=new THREE.WebGLRenderer({canvas,antialias:true});
+  panoramaRenderer.setSize(canvas.clientWidth,canvas.clientHeight);
+  panoramaScene=new THREE.Scene();
+  panoramaCamera=new THREE.PerspectiveCamera(75,canvas.clientWidth/canvas.clientHeight,0.1,500);
+  const loader=new THREE.TextureLoader();
+  loader.load('warehouse360.jpg',tex=>{
+    const geom=new THREE.SphereGeometry(80,60,40);
+    geom.scale(-1,1,1);
+    const mat=new THREE.MeshBasicMaterial({map:tex});
+    panoramaScene.add(new THREE.Mesh(geom,mat));
+    animate360();
+  });
+  canvas.addEventListener('mousemove', e => {
+  if (e.buttons !== 1) {
+    dragAxis = null; // reset when mouse released
+    return;
+  }
+
+  const dx = Math.abs(e.movementX);
+  const dy = Math.abs(e.movementY);
+
+  // Decide axis once per drag
+  if (!dragAxis) {
+    if (dx > dy + AXIS_THRESHOLD) dragAxis = 'y';
+    else if (dy > dx + AXIS_THRESHOLD) dragAxis = 'x';
+    else return; // not enough movement yet
+  }
+
+  if (dragAxis === 'y') {
+    panoramaCamera.rotation.y -= e.movementX * 0.002;
+  }
+
+  if (dragAxis === 'x') {
+    panoramaCamera.rotation.x -= e.movementY * 0.002;
+    panoramaCamera.rotation.x = Math.max(
+      -Math.PI / 2,
+      Math.min(Math.PI / 2, panoramaCamera.rotation.x)
+    );
+  }
+
+  panoramaCamera.rotation.z = 0; // keep roll locked
+});
+}
+function animate360(){
+  if(panoramaRenderer){
+    requestAnimationFrame(animate360);
+    panoramaRenderer.render(panoramaScene,panoramaCamera);
+  }
+}
+</script>
+</body>
+</html>
